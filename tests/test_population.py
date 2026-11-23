@@ -1,10 +1,10 @@
 import pandas as pd
 
-from src.analyses import mediane_remuneration, part_teletravail_ou_hybride
-from src.population import population_travail
+from src.analyses import median_compensation, remote_or_hybrid_share
+from src.population import working_population
 
 
-def _echantillon():
+def _sample():
     return pd.DataFrame(
         {
             "Country": ["France", "France", "France", "Germany"],
@@ -15,16 +15,16 @@ def _echantillon():
     )
 
 
-def test_population_travail_filtre_pays_et_statut():
-    resultat = population_travail(_echantillon())
-    assert len(resultat) == 2
-    assert set(resultat["Country"]) == {"France"}
+def test_working_population_filters_country_and_status():
+    result = working_population(_sample())
+    assert len(result) == 2
+    assert set(result["Country"]) == {"France"}
 
 
-def test_part_teletravail():
-    resultat = population_travail(_echantillon())
-    assert part_teletravail_ou_hybride(resultat) == 50.0
+def test_remote_share():
+    result = working_population(_sample())
+    assert remote_or_hybrid_share(result) == 50.0
 
 
-def test_mediane_masquee_si_effectif_trop_faible():
-    assert mediane_remuneration(population_travail(_echantillon())) is None
+def test_median_hidden_when_sample_too_small():
+    assert median_compensation(working_population(_sample())) is None
