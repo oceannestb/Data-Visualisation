@@ -10,11 +10,11 @@
 
 | Branche | Axe | Page | Question principale | Responsable |
 |---|---|---|---|---|
-| `axe-1` | Modalités de travail | `pages/1_Modalites_de_travail.py` | Présentiel, hybride ou remote selon l'âge, la taille d'entreprise, le secteur | à attribuer |
-| `axe-2` | Satisfaction | `pages/2_Satisfaction.py` | Qu'est-ce qui fait varier la satisfaction, et ce qui facilite ou complique le travail | à attribuer |
-| `axe-3` | Rémunération | `pages/3_Remuneration.py` | Médiane selon l'expérience, le rôle, la taille d'entreprise, le mode de travail | à attribuer |
-| `axe-4` | Parcours et profils | `pages/4_Parcours_et_profils.py` | Formation, expérience, contributeur ou manager, rôles | à attribuer |
-| `axe-5` | IA au travail | `pages/5_IA_au_travail.py` | Usage, sentiment et confiance envers l'IA selon le métier | à attribuer |
+| `axe-1` | Modalités de travail | `pages/1_Modalites_de_travail.py` | Présentiel, hybride ou remote selon l'âge, la taille d'entreprise, le secteur | Mateo |
+| `axe-2` | Satisfaction | `pages/2_Satisfaction.py` | Qu'est-ce qui fait varier la satisfaction, et ce qui facilite ou complique le travail | Océanne |
+| `axe-3` | Rémunération | `pages/3_Remuneration.py` | Médiane selon l'expérience, le rôle, la taille d'entreprise, le mode de travail | Blandine |
+| `axe-4` | Parcours et profils | `pages/4_Parcours_et_profils.py` | Formation, expérience, contributeur ou manager, rôles | Martin |
+| `axe-5` | IA au travail | `pages/5_IA_au_travail.py` | Usage, sentiment et confiance envers l'IA selon le métier | Gabriel |
 
 ## Calendrier
 
