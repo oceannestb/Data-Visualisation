@@ -2,35 +2,35 @@ from dataclasses import dataclass
 
 import pandas as pd
 
-from src.constantes import ANNEE, PAYS, STATUTS_ACTIFS
+from src.constants import ACTIVE_STATUSES, COUNTRY, YEAR
 
 
 @dataclass(frozen=True)
 class Population:
-    annee: int
+    year: int
     description: str
-    effectif: int
+    size: int
 
 
-def population_travail(df):
-    masque = (df["Country"] == PAYS) & (df["Employment"].isin(STATUTS_ACTIFS))
-    return df.loc[masque].copy()
+def working_population(df):
+    mask = (df["Country"] == COUNTRY) & (df["Employment"].isin(ACTIVE_STATUSES))
+    return df.loc[mask].copy()
 
 
-def decrire_population(df_population, filtres=None):
-    description = f"développeurs en activité en {PAYS} (salariés et indépendants)"
-    if filtres:
-        description += " — " + ", ".join(filtres)
-    return Population(ANNEE, description, len(df_population))
+def describe_population(population_df, filters=None):
+    description = f"working developers in {COUNTRY} (employees and independents)"
+    if filters:
+        description += " — " + ", ".join(filters)
+    return Population(YEAR, description, len(population_df))
 
 
-def effectif_question(df, colonne):
-    return int(df[colonne].notna().sum())
+def question_count(df, column):
+    return int(df[column].notna().sum())
 
 
-def appliquer_filtres(df, filtres):
-    resultat = df
-    for colonne, valeurs in filtres.items():
-        if valeurs:
-            resultat = resultat[resultat[colonne].isin(valeurs)]
-    return resultat
+def apply_filters(df, filters):
+    result = df
+    for column, values in filters.items():
+        if values:
+            result = result[result[column].isin(values)]
+    return result

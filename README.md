@@ -1,32 +1,32 @@
-# Développeurs en France : attirer et retenir (Stack Overflow Developer Survey 2026)
+# Developers in France: attracting and retaining talent (Stack Overflow Developer Survey 2026)
 
-Application Streamlit d'analyse pour **Numeum**, le syndicat professionnel du numérique français.
-Projet final Data vizu, groupe de 5 : Gabriel, Mateo, Oceanne, Blandine, Martin.
+Streamlit analysis app for **Numeum**, the French digital industry trade association.
+Data Visualisation final project, team of 5: Gabriel, Mateo, Oceanne, Blandine, Martin.
 
-## Message du tableau de bord
+## Dashboard message
 
-Ce qui compte pour les développeurs en activité en France : mode de travail, satisfaction, rémunération, parcours et IA.
+What matters to working developers in France: work setting, satisfaction, compensation, career paths and AI.
 
-## Population et limites
+## Population and limits
 
-- Population de référence : développeurs en activité (salariés et indépendants) déclarant la France comme pays, enquête 2026, **661 répondants**.
-- Les répondants sont des volontaires ayant répondu à une enquête en ligne : aucune part affichée ne représente la part de l'ensemble des développeurs.
-- Chaque figure indique sa population : qui, quelle année, combien de répondants. Sous 30 réponses, le résultat est masqué ou signalé.
-- Les données 2025 ne sont pas utilisées : aucune comparaison entre années, donc aucune harmonisation à documenter.
+- Reference population: working developers (employees and independents) who report France as their country, 2026 survey, **661 respondents**.
+- Respondents are volunteers who answered an online survey: no displayed share represents the share of all developers.
+- Each figure states its population: who, which year, how many respondents. Below 30 responses, the result is hidden or flagged.
+- 2025 data is not used: there is no comparison across years, so no harmonisation to document.
 
-## Axes d'analyse et responsables
+## Analysis axes and owners
 
-| Axe | Page | Responsable | Branche |
+| Axis | Page | Owner | Branch |
 |---|---|---|---|
-| 1. Modalités de travail | `pages/1_Modalites_de_travail.py` | Mateo | `axe-1` |
-| 2. Satisfaction | `pages/2_Satisfaction.py` | Océanne | `axe-2` |
-| 3. Rémunération | `pages/3_Remuneration.py` | Blandine | `axe-3` |
-| 4. Parcours et profils | `pages/4_Parcours_et_profils.py` | Martin | `axe-4` |
-| 5. IA au travail | `pages/5_IA_au_travail.py` | Gabriel | `axe-5` |
+| 1. Work settings | `pages/1_Work_Settings.py` | Mateo | `axis-1` |
+| 2. Satisfaction | `pages/2_Satisfaction.py` | Océanne | `axis-2` |
+| 3. Compensation | `pages/3_Compensation.py` | Blandine | `axis-3` |
+| 4. Backgrounds and profiles | `pages/4_Backgrounds_and_Profiles.py` | Martin | `axis-4` |
+| 5. AI at work | `pages/5_AI_at_Work.py` | Gabriel | `axis-5` |
 
-Le détail de chaque axe (colonnes, analyses, pièges) est dans [docs/FICHES_AXES.md](docs/FICHES_AXES.md).
+The details of each axis (columns, analyses, pitfalls) are in [docs/AXIS_SHEETS.md](docs/AXIS_SHEETS.md).
 
-## Lancer l'application depuis un clone neuf
+## Run the app from a fresh clone
 
 ```bash
 git clone https://github.com/oceannestb/Data-Visualisation.git
@@ -34,13 +34,13 @@ cd Data-Visualisation
 python -m venv .venv
 source .venv/bin/activate
 pip install -r requirements.txt
-python scripts/telecharger_donnees.py
+python scripts/download_data.py
 streamlit run app.py
 ```
 
-Sous Windows, activer l'environnement avec `.venv\Scripts\activate`.
+On Windows, activate the environment with `.venv\Scripts\activate`.
 
-Le téléchargement récupère environ 120 Mo depuis le dépôt officiel de Stack Overflow. Les données ne sont jamais versionnées (`data/` est ignoré par Git). Si le fichier est absent, l'application le télécharge au premier lancement.
+The download fetches about 120 MB from the official Stack Overflow repository. The data is never versioned (`data/` is ignored by Git). If the file is missing, the app downloads it on first launch.
 
 ## Tests
 
@@ -50,4 +50,4 @@ python -m pytest tests
 
 ## Structure
 
-Voir [ARCHITECTURE.md](ARCHITECTURE.md), [docs/PLAN_TRAVAIL.md](docs/PLAN_TRAVAIL.md) et [docs/FICHES_AXES.md](docs/FICHES_AXES.md).
+See [ARCHITECTURE.md](ARCHITECTURE.md), [docs/WORK_PLAN.md](docs/WORK_PLAN.md) and [docs/AXIS_SHEETS.md](docs/AXIS_SHEETS.md).

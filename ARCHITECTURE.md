@@ -1,59 +1,59 @@
-# Architecture technique
+# Technical architecture
 
-## Principe
+## Principle
 
-L'analyse est séparée de l'interface. Le dossier `src/` (hors `src/ui/`) ne contient aucun appel à Streamlit : il se teste seul. Seuls `app.py`, `pages/` et `src/ui/` utilisent Streamlit.
+The analysis is separate from the interface. The `src/` folder (excluding `src/ui/`) contains no Streamlit calls: it can be tested on its own. Only `app.py`, `pages/` and `src/ui/` use Streamlit.
 
-## Flux de données
+## Data flow
 
 ```
-survey_results_public.csv (GitHub, Git LFS, non versionné)
-        │  src/donnees.py : telecharger_si_absent(), lire_resultats()
+survey_results_public.csv (GitHub, Git LFS, not versioned)
+        │  src/data.py: download_if_missing(), read_results()
         ▼
-DataFrame brut (30 903 lignes, 212 colonnes)       ← @st.cache_data (src/ui/chargement.py)
-        │  src/population.py : population_travail()
+Raw DataFrame (30,903 rows, 212 columns)            ← @st.cache_data (src/ui/loading.py)
+        │  src/population.py: working_population()
         ▼
-Population de référence : France, salariés et indépendants (661)   ← @st.cache_data
-        │  src/ui/filtres.py : filtres_communs() → population.appliquer_filtres()
+Reference population: France, employees and independents (661)   ← @st.cache_data
+        │  src/ui/filters.py: common_filters() → population.apply_filters()
         ▼
-Sous-population filtrée
-        │  src/analyses.py : repartition(), mediane_par_groupe(), ...
+Filtered sub-population
+        │  src/analyses.py: distribution(), median_by_group(), ...
         ▼
-Tableaux de résultats → graphiques Plotly dans app.py et pages/
-        │  src/ui/affichage.py : legende_population()
+Result tables → Plotly charts in app.py and pages/
+        │  src/ui/display.py: population_caption()
         ▼
-Légende « Population · Année · n répondants » sous chaque figure
+Caption "Population · Year · n respondents" under each figure
 ```
 
-## Fonctionnalités et fichiers
+## Features and files
 
-| Fonctionnalité | Fichier | Fonctions |
+| Feature | File | Functions |
 |---|---|---|
-| Téléchargement et lecture des CSV | `src/donnees.py` | `telecharger_si_absent`, `lire_resultats`, `lire_schema` |
-| Définition de la population | `src/population.py` | `population_travail`, `decrire_population`, `effectif_question`, `appliquer_filtres` |
-| Calculs réutilisables | `src/analyses.py` | `repartition`, `part_teletravail_ou_hybride`, `remuneration_valide`, `mediane_remuneration`, `satisfaction_moyenne`, `mediane_par_groupe` |
-| Constantes et règles métier | `src/constantes.py` | seuils, libellés, ordres, bornes de rémunération |
-| Cache | `src/ui/chargement.py` | `charger_resultats`, `charger_population_travail` |
-| Affichage de la population | `src/ui/affichage.py` | `legende_population`, `avertissement_echantillon`, `alerte_petit_effectif` |
-| Filtres et session | `src/ui/filtres.py` | `filtres_communs` |
-| Tableau de bord principal | `app.py` | message, trois indicateurs, deux graphiques |
-| Axe 1 à 5 | `pages/1_…` à `pages/5_…` | une page par membre |
+| CSV download and reading | `src/data.py` | `download_if_missing`, `read_results`, `read_schema` |
+| Population definition | `src/population.py` | `working_population`, `describe_population`, `question_count`, `apply_filters` |
+| Reusable calculations | `src/analyses.py` | `distribution`, `remote_or_hybrid_share`, `valid_compensation`, `median_compensation`, `mean_satisfaction`, `median_by_group` |
+| Constants and business rules | `src/constants.py` | thresholds, labels, orderings, compensation bounds |
+| Cache | `src/ui/loading.py` | `load_results`, `load_working_population` |
+| Population display | `src/ui/display.py` | `population_caption`, `sample_warning`, `small_sample_alert` |
+| Filters and session | `src/ui/filters.py` | `common_filters` |
+| Main dashboard | `app.py` | message, three indicators, two charts |
+| Axes 1 to 5 | `pages/1_…` to `pages/5_…` | one page per member |
 
-## Cache et session
+## Cache and session
 
-- **Mis en cache (`@st.cache_data`)** : lecture du CSV complet, population de référence (France, actifs).
-- **Gardé en session (`st.session_state`)** : valeurs des filtres de la barre latérale, une clé par page (`accueil_age`, `axe1_taille`, …) pour que chaque axe garde ses propres choix.
-- **Jamais en cache** : résultats filtrés et agrégats, recalculés à chaque interaction (le volume est de quelques centaines de lignes).
+- **Cached (`@st.cache_data`)**: reading the full CSV, the reference population (France, working).
+- **Kept in session (`st.session_state`)**: sidebar filter values, one key per page (`home_age`, `axis1_size`, …) so that each axis keeps its own choices.
+- **Never cached**: filtered results and aggregates, recomputed on every interaction (the volume is a few hundred rows).
 
-## Règles métier
+## Business rules
 
-- **Population** : pays = France, `Employment` ∈ {Employed, Independent contractor, freelancer, or self-employed}.
-- **Rémunération** : `ConvertedCompYearly` conservée entre 10 000 et 400 000 USD (valeurs aberrantes écartées, bornes dans `constantes.py`).
-- **Seuil de fiabilité** : 30 réponses minimum pour afficher une médiane ou une moyenne.
-- **Part (%)** : toujours calculée sur les répondants à la question, jamais sur toute la population.
+- **Population**: country = France, `Employment` ∈ {Employed, Independent contractor, freelancer, or self-employed}.
+- **Compensation**: `ConvertedCompYearly` kept between 10,000 and 400,000 USD (outliers removed, bounds in `constants.py`).
+- **Reliability threshold**: at least 30 responses to display a median or a mean.
+- **Share (%)**: always computed on respondents to the question, never on the whole population.
 
 ## Conventions
 
-- Une branche par axe (`axe-1` à `axe-5`), fusionnée dans `main` par pull request.
-- Une page = un axe = un membre ; les calculs ajoutés vont dans `src/analyses.py` ou un module dédié `src/analyses_axeN.py`, jamais dans la page.
-- Chaque graphique est suivi de `legende_population(...)`.
+- One branch per axis (`axis-1` to `axis-5`), merged into `main` through a pull request.
+- One page = one axis = one member; added calculations go in `src/analyses.py` or a dedicated `src/analyses_axisN.py` module, never in the page.
+- Every chart is followed by `population_caption(...)`.
