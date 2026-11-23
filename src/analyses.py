@@ -1,68 +1,68 @@
 import pandas as pd
 
-from src.constantes import (
-    LIBELLES_MODE_TRAVAIL,
-    REMUNERATION_MAX_USD,
-    REMUNERATION_MIN_USD,
-    SEUIL_EFFECTIF_MIN,
+from src.constants import (
+    COMPENSATION_MAX_USD,
+    COMPENSATION_MIN_USD,
+    MIN_SAMPLE_SIZE,
+    WORK_SETTING_LABELS,
 )
 
 
-def repartition(df, colonne, ordre=None, libelles=None):
-    serie = df[colonne].dropna()
-    comptes = serie.value_counts()
-    if ordre is not None:
-        comptes = comptes.reindex([o for o in ordre if o in comptes.index])
-    resultat = comptes.rename_axis(colonne).reset_index(name="effectif")
-    total = int(resultat["effectif"].sum())
-    resultat["part"] = resultat["effectif"] / total * 100 if total else 0.0
-    if libelles:
-        resultat[colonne] = resultat[colonne].map(libelles).fillna(resultat[colonne])
-    return resultat
+def distribution(df, column, order=None, labels=None):
+    series = df[column].dropna()
+    counts = series.value_counts()
+    if order is not None:
+        counts = counts.reindex([o for o in order if o in counts.index])
+    result = counts.rename_axis(column).reset_index(name="count")
+    total = int(result["count"].sum())
+    result["share"] = result["count"] / total * 100 if total else 0.0
+    if labels:
+        result[column] = result[column].map(labels).fillna(result[column])
+    return result
 
 
-def repartition_mode_travail(df):
-    return repartition(df, "WorkSetting", libelles=LIBELLES_MODE_TRAVAIL)
+def work_setting_distribution(df):
+    return distribution(df, "WorkSetting", labels=WORK_SETTING_LABELS)
 
 
-def part_teletravail_ou_hybride(df):
-    serie = df["WorkSetting"].dropna()
-    if serie.empty:
+def remote_or_hybrid_share(df):
+    series = df["WorkSetting"].dropna()
+    if series.empty:
         return None
-    return float((serie != "In-person").mean() * 100)
+    return float((series != "In-person").mean() * 100)
 
 
-def remuneration_valide(df):
-    serie = df["ConvertedCompYearly"]
-    masque = serie.between(REMUNERATION_MIN_USD, REMUNERATION_MAX_USD)
-    return df.loc[masque]
+def valid_compensation(df):
+    series = df["ConvertedCompYearly"]
+    mask = series.between(COMPENSATION_MIN_USD, COMPENSATION_MAX_USD)
+    return df.loc[mask]
 
 
-def mediane_remuneration(df):
-    valide = remuneration_valide(df)
-    if len(valide) < SEUIL_EFFECTIF_MIN:
+def median_compensation(df):
+    valid = valid_compensation(df)
+    if len(valid) < MIN_SAMPLE_SIZE:
         return None
-    return float(valide["ConvertedCompYearly"].median())
+    return float(valid["ConvertedCompYearly"].median())
 
 
-def satisfaction_moyenne(df):
-    serie = df["JobSat"].dropna()
-    if len(serie) < SEUIL_EFFECTIF_MIN:
+def mean_satisfaction(df):
+    series = df["JobSat"].dropna()
+    if len(series) < MIN_SAMPLE_SIZE:
         return None
-    return float(serie.mean())
+    return float(series.mean())
 
 
-def mediane_par_groupe(df, colonne_groupe, colonne_valeur, ordre=None):
-    base = df[[colonne_groupe, colonne_valeur]].dropna()
-    if colonne_valeur == "ConvertedCompYearly":
-        base = remuneration_valide(base)
-    agrege = (
-        base.groupby(colonne_groupe)[colonne_valeur]
-        .agg(mediane="median", effectif="count")
+def median_by_group(df, group_column, value_column, order=None):
+    base = df[[group_column, value_column]].dropna()
+    if value_column == "ConvertedCompYearly":
+        base = valid_compensation(base)
+    aggregated = (
+        base.groupby(group_column)[value_column]
+        .agg(median="median", count="count")
         .reset_index()
     )
-    agrege["fiable"] = agrege["effectif"] >= SEUIL_EFFECTIF_MIN
-    if ordre is not None:
-        agrege[colonne_groupe] = pd.Categorical(agrege[colonne_groupe], categories=ordre, ordered=True)
-        agrege = agrege.sort_values(colonne_groupe)
-    return agrege
+    aggregated["reliable"] = aggregated["count"] >= MIN_SAMPLE_SIZE
+    if order is not None:
+        aggregated[group_column] = pd.Categorical(aggregated[group_column], categories=order, ordered=True)
+        aggregated = aggregated.sort_values(group_column)
+    return aggregated

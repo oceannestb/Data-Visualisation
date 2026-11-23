@@ -2,22 +2,22 @@ import plotly.express as px
 import streamlit as st
 
 from src import analyses
-from src.population import effectif_question
-from src.ui.affichage import avertissement_echantillon, legende_population
-from src.ui.chargement import charger_population_travail
-from src.ui.filtres import filtres_communs
+from src.population import question_count
+from src.ui.display import population_caption, sample_warning
+from src.ui.filters import common_filters
+from src.ui.loading import load_working_population
 
 st.set_page_config(page_title="Satisfaction", layout="wide")
 
-df, libelles_filtres = filtres_communs(charger_population_travail(), "axe2")
+df, filter_labels = common_filters(load_working_population(), "axis2")
 
-st.title("Axe 2 — Satisfaction au travail")
-st.caption("Responsable : à compléter")
-avertissement_echantillon()
-legende_population(df, effectif_question(df, "JobSat"), libelles_filtres)
+st.title("Axis 2 — Job satisfaction")
+st.caption("Owner: to be filled in")
+sample_warning()
+population_caption(df, question_count(df, "JobSat"), filter_labels)
 
-rep = analyses.repartition(df, "JobSat")
-fig = px.bar(rep.sort_values("JobSat"), x="JobSat", y="part", labels={"part": "% des répondants"})
+dist = analyses.distribution(df, "JobSat")
+fig = px.bar(dist.sort_values("JobSat"), x="JobSat", y="share", labels={"share": "% of respondents"})
 st.plotly_chart(fig, width="stretch")
 
-st.info("À développer : facteurs qui facilitent ou compliquent le travail (JobEase, JobDifficulty).")
+st.info("To do: factors that make work easier or harder (JobEase, JobDifficulty).")

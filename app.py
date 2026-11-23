@@ -2,67 +2,67 @@ import plotly.express as px
 import streamlit as st
 
 from src import analyses
-from src.constantes import ORDRE_TRANCHES_AGE
-from src.population import effectif_question
-from src.ui.affichage import avertissement_echantillon, legende_population
-from src.ui.chargement import charger_population_travail
-from src.ui.filtres import filtres_communs
+from src.constants import AGE_GROUP_ORDER
+from src.population import question_count
+from src.ui.display import population_caption, sample_warning
+from src.ui.filters import common_filters
+from src.ui.loading import load_working_population
 
-st.set_page_config(page_title="Développeurs en France — Numeum", layout="wide")
+st.set_page_config(page_title="Developers in France — Numeum", layout="wide")
 
-df_base = charger_population_travail()
-df, libelles_filtres = filtres_communs(df_base, "accueil")
+base_df = load_working_population()
+df, filter_labels = common_filters(base_df, "home")
 
-st.title("Attirer et retenir les développeurs en France")
+st.title("Attracting and retaining developers in France")
 st.markdown(
-    "**Message pour Numeum :** à partir de la Stack Overflow Developer Survey 2026, "
-    "ce tableau de bord éclaire ce qui compte pour les développeurs en activité en France : "
-    "mode de travail, satisfaction, rémunération et parcours."
+    "**Message for Numeum:** based on the Stack Overflow Developer Survey 2026, "
+    "this dashboard looks at what matters to working developers in France: "
+    "work setting, satisfaction, compensation and career paths."
 )
-avertissement_echantillon()
-legende_population(df, filtres=libelles_filtres)
+sample_warning()
+population_caption(df, filters=filter_labels)
 
 if len(df) == 0:
-    st.warning("Aucun répondant avec ces filtres.")
+    st.warning("No respondents with these filters.")
     st.stop()
 
 col1, col2, col3 = st.columns(3)
 
-part_flex = analyses.part_teletravail_ou_hybride(df)
+flex_share = analyses.remote_or_hybrid_share(df)
 col1.metric(
-    "Part hors présentiel exclusif",
-    f"{part_flex:.0f} %" if part_flex is not None else "n/d",
+    "Share not fully in person",
+    f"{flex_share:.0f}%" if flex_share is not None else "n/a",
 )
-col1.caption(f"{effectif_question(df, 'WorkSetting')} réponses · 2026")
+col1.caption(f"{question_count(df, 'WorkSetting')} responses · 2026")
 
-satisfaction = analyses.satisfaction_moyenne(df)
+satisfaction = analyses.mean_satisfaction(df)
 col2.metric(
-    "Satisfaction moyenne (sur 10)",
-    f"{satisfaction:.1f}" if satisfaction is not None else "n/d",
+    "Average satisfaction (out of 10)",
+    f"{satisfaction:.1f}" if satisfaction is not None else "n/a",
 )
-col2.caption(f"{effectif_question(df, 'JobSat')} réponses · 2026")
+col2.caption(f"{question_count(df, 'JobSat')} responses · 2026")
 
-mediane = analyses.mediane_remuneration(df)
+median = analyses.median_compensation(df)
 col3.metric(
-    "Rémunération annuelle médiane (USD)",
-    f"{mediane:,.0f}".replace(",", " ") if mediane is not None else "n/d",
+    "Median annual compensation (USD)",
+    f"{median:,.0f}" if median is not None else "n/a",
 )
-col3.caption(f"{len(analyses.remuneration_valide(df))} réponses valides · 2026")
+col3.caption(f"{len(analyses.valid_compensation(df))} valid responses · 2026")
 
-gauche, droite = st.columns(2)
+left, right = st.columns(2)
 
-with gauche:
-    st.subheader("Mode de travail")
-    rep = analyses.repartition_mode_travail(df)
-    fig = px.bar(rep, x="part", y="WorkSetting", orientation="h", labels={"part": "% des répondants", "WorkSetting": ""})
+with left:
+    st.subheader("Work setting")
+    dist = analyses.work_setting_distribution(df)
+    fig = px.bar(dist, x="share", y="WorkSetting", orientation="h", labels={"share": "% of respondents", "WorkSetting": ""})
     st.plotly_chart(fig, width="stretch")
-    legende_population(df, effectif_question(df, "WorkSetting"), libelles_filtres)
+    population_caption(df, question_count(df, "WorkSetting"), filter_labels)
 
-with droite:
-    st.subheader("Rémunération médiane par tranche d'âge")
-    groupes = analyses.mediane_par_groupe(df, "Age", "ConvertedCompYearly", ORDRE_TRANCHES_AGE)
-    groupes = groupes[groupes["fiable"]]
-    fig = px.bar(groupes, x="Age", y="mediane", labels={"mediane": "USD / an", "Age": ""})
+with right:
+    st.subheader("Median compensation by age group")
+    groups = analyses.median_by_group(df, "Age", "ConvertedCompYearly", AGE_GROUP_ORDER)
+    groups = groups[groups["reliable"]]
+    fig = px.bar(groups, x="Age", y="median", labels={"median": "USD / year", "Age": ""})
     st.plotly_chart(fig, width="stretch")
-    legende_population(df, int(groupes["effectif"].sum()), libelles_filtres)
-    st.caption("Tranches avec moins de 30 réponses masquées.")
+    population_caption(df, int(groups["count"].sum()), filter_labels)
+    st.caption("Age groups with fewer than 30 responses are hidden.")
