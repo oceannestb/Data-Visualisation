@@ -1,7 +1,7 @@
 import streamlit as st
 
 from src.data import download_if_missing, read_results
-from src.population import working_population
+from src.population import comparison_frame, working_population
 
 
 @st.cache_data(show_spinner="Loading 2026 data…")
@@ -13,3 +13,8 @@ def load_results():
 @st.cache_data(show_spinner=False)
 def load_working_population():
     return working_population(load_results())
+
+
+@st.cache_data(show_spinner=False)
+def load_comparison_frame(comparison):
+    return comparison_frame(load_results(), comparison)

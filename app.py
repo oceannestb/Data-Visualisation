@@ -2,67 +2,49 @@ import plotly.express as px
 import streamlit as st
 
 from src import analyses
-from src.constants import AGE_GROUP_ORDER
-from src.population import question_count
+from src.constants import GROUP_COLUMN, MIN_SAMPLE_SIZE
+from src.ui.charts import group_order
 from src.ui.display import population_caption, sample_warning
-from src.ui.filters import common_filters
-from src.ui.loading import load_working_population
+from src.ui.filters import comparison_selector
+from src.ui.loading import load_comparison_frame
 
-st.set_page_config(page_title="Developers in France — Numeum", layout="wide")
+st.set_page_config(page_title="AI adoption: France vs the world", layout="wide")
 
-base_df = load_working_population()
-df, filter_labels = common_filters(base_df, "home")
+comparison = comparison_selector("home")
+df = load_comparison_frame(comparison)
 
-st.title("Attracting and retaining developers in France")
+st.title("French developers and AI coding assistants")
 st.markdown(
-    "**Message for Numeum:** based on the Stack Overflow Developer Survey 2026, "
-    "this dashboard looks at what matters to working developers in France: "
-    "work setting, satisfaction, compensation and career paths."
+    "**Message for the head of engineering:** French developers are more reluctant "
+    "about AI than their peers abroad. Before rolling out coding assistants, "
+    "address the reasons they declare, starting with training and approved tools."
 )
 sample_warning()
-population_caption(df, filters=filter_labels)
+population_caption(df)
 
-if len(df) == 0:
-    st.warning("No respondents with these filters.")
-    st.stop()
-
-col1, col2, col3 = st.columns(3)
-
-flex_share = analyses.remote_or_hybrid_share(df)
-col1.metric(
-    "Share not fully in person",
-    f"{flex_share:.0f}%" if flex_share is not None else "n/a",
+indicators = analyses.headline_indicators(df)
+shown = indicators[indicators["reliable"]]
+fig = px.bar(
+    shown,
+    x="share",
+    y="indicator",
+    color=GROUP_COLUMN,
+    orientation="h",
+    barmode="group",
+    category_orders={GROUP_COLUMN: group_order(df)},
+    labels={"share": "% of respondents to each question", "indicator": "", GROUP_COLUMN: ""},
 )
-col1.caption(f"{question_count(df, 'WorkSetting')} responses · 2026")
-
-satisfaction = analyses.mean_satisfaction(df)
-col2.metric(
-    "Average satisfaction (out of 10)",
-    f"{satisfaction:.1f}" if satisfaction is not None else "n/a",
+fig.update_yaxes(autorange="reversed", automargin=True)
+st.plotly_chart(fig, width="stretch")
+answers = indicators.groupby("indicator")["answers"].min()
+st.caption(
+    "Population: working developers (employees and independents), 2026. "
+    f"Smallest group base per indicator: {int(answers.min())}–{int(answers.max())} responses "
+    f"(groups under {MIN_SAMPLE_SIZE} hidden)."
 )
-col2.caption(f"{question_count(df, 'JobSat')} responses · 2026")
+population_caption(df)
 
-median = analyses.median_compensation(df)
-col3.metric(
-    "Median annual compensation (USD)",
-    f"{median:,.0f}" if median is not None else "n/a",
+st.markdown(
+    "Explore the five axes in the sidebar: organization, training, delegation, "
+    "barriers, attitude and trust."
 )
-col3.caption(f"{len(analyses.valid_compensation(df))} valid responses · 2026")
-
-left, right = st.columns(2)
-
-with left:
-    st.subheader("Work setting")
-    dist = analyses.work_setting_distribution(df)
-    fig = px.bar(dist, x="share", y="WorkSetting", orientation="h", labels={"share": "% of respondents", "WorkSetting": ""})
-    st.plotly_chart(fig, width="stretch")
-    population_caption(df, question_count(df, "WorkSetting"), filter_labels)
-
-with right:
-    st.subheader("Median compensation by age group")
-    groups = analyses.median_by_group(df, "Age", "ConvertedCompYearly", AGE_GROUP_ORDER)
-    groups = groups[groups["reliable"]]
-    fig = px.bar(groups, x="Age", y="median", labels={"median": "USD / year", "Age": ""})
-    st.plotly_chart(fig, width="stretch")
-    population_caption(df, int(groups["count"].sum()), filter_labels)
-    st.caption("Age groups with fewer than 30 responses are hidden.")
