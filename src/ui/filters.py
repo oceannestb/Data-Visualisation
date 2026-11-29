@@ -1,6 +1,6 @@
 import streamlit as st
 
-from src.constants import AGE_GROUP_ORDER, COMPANY_SIZE_ORDER
+from src.constants import AGE_GROUP_ORDER, COMPANY_SIZE_ORDER, COMPARISON_OPTIONS
 from src.population import apply_filters
 
 
@@ -9,6 +9,12 @@ def _options(df, column, order=None):
     if order:
         return [o for o in order if o in values]
     return sorted(values)
+
+
+def comparison_selector(prefix):
+    return st.sidebar.selectbox(
+        "Compare France with", COMPARISON_OPTIONS, key=f"{prefix}_comparison"
+    )
 
 
 def common_filters(df, prefix):
