@@ -29,4 +29,6 @@ The data is downloaded into `data/` and never committed.
 | `4_Barriers` | Barriers |
 | `5_Attitude_and_Trust` | Attitude and trust |
 
+Start with `docs/START_HERE.md`.
+
 Tests: `python -m pytest tests`. See `ARCHITECTURE.md`, `docs/FRAMING.md`, `docs/AXIS_SHEETS.md`, `docs/WORK_PLAN.md`.
