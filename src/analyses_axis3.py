@@ -187,3 +187,81 @@ def valid_tool_count(df):
 def tool_count_bands(df):
     valid = valid_tool_count(df)
     return _band_shares(valid["AIToolCount"], valid[GROUP_COLUMN], TOOL_COUNT_BANDS)
+
+
+CURRENT_2025_COLUMNS = ["AIToolCurrently partially AI", "AIToolCurrently mostly AI"]
+MATRIX_2025_COLUMNS = CURRENT_2025_COLUMNS + [
+    "AIToolPlan to partially use AI",
+    "AIToolPlan to mostly use AI",
+    "AIToolDon't plan to use AI for this task",
+]
+AI_USERS_2025_PREFIX = "Yes"
+
+HARMONISED_TASKS = {
+    "Writing code": (
+        ["Generating code in a familiar area", "Generating code in an unfamiliar area"],
+        ["Writing code"],
+    ),
+    "Debugging": (["Debugging, troubleshooting, or refactoring code"], ["Debugging or fixing code"]),
+    "Testing": (["Writing or improving tests"], ["Testing code"]),
+    "Documentation": (
+        ["Writing documentation, comments, or knowledge base content"],
+        ["Documenting code", "Creating or maintaining documentation"],
+    ),
+    "Learning a codebase": (["Understanding or onboarding to a new codebase"], ["Learning about a codebase"]),
+    "Searching for answers": (
+        ["Answering straightforward technical questions", "Answering complex or ambiguous technical questions"],
+        ["Search for answers"],
+    ),
+    "Code review": (["Reviewing code, pull requests, or design decisions"], ["Committing and reviewing code"]),
+    "Deployment and monitoring": (
+        ["Deploying, operating, or troubleshooting production systems"],
+        ["Deployment and monitoring"],
+    ),
+    "Project planning": (
+        ["Writing tickets, requirements, plans, or project updates"],
+        ["Project planning"],
+    ),
+}
+
+
+def _harmonised_flags(tasks_per_row, year_index):
+    return pd.DataFrame(
+        {
+            name: tasks_per_row.map(lambda tasks, wanted=set(sources[year_index]): bool(wanted & tasks))
+            for name, sources in HARMONISED_TASKS.items()
+        }
+    )
+
+
+def _current_tasks_2026(df):
+    base = df.loc[matrix_respondents(df)]
+    return base, base[STATUS_COLUMNS[CURRENT]].map(lambda v: set(split_tasks(v)))
+
+
+def _current_tasks_2025(df):
+    answered = df[MATRIX_2025_COLUMNS].notna().any(axis=1)
+    users = df["AISelect"].fillna("").str.startswith(AI_USERS_2025_PREFIX)
+    base = df.loc[answered & users]
+    tasks = base[CURRENT_2025_COLUMNS].apply(lambda row: set().union(*(set(split_tasks(v)) for v in row)), axis=1)
+    return base, tasks
+
+
+def harmonised_current_use(df, year):
+    base, tasks = _current_tasks_2026(df) if year == 2026 else _current_tasks_2025(df)
+    flags = _harmonised_flags(tasks, 0 if year == 2026 else 1)
+    flags[GROUP_COLUMN] = base[GROUP_COLUMN].values
+    sizes = flags[GROUP_COLUMN].value_counts()
+    counts = flags.groupby(GROUP_COLUMN)[list(HARMONISED_TASKS)].sum()
+    result = counts.stack().rename("count").reset_index().rename(columns={"level_1": "task"})
+    result["base"] = result[GROUP_COLUMN].map(sizes).astype(int)
+    result["share"] = result["count"] / result["base"] * 100
+    result["reliable"] = result["base"] >= MIN_SAMPLE_SIZE
+    result["year"] = year
+    return result
+
+
+def harmonised_comparison(df_2026, df_2025):
+    return pd.concat(
+        [harmonised_current_use(df_2025, 2025), harmonised_current_use(df_2026, 2026)], ignore_index=True
+    )

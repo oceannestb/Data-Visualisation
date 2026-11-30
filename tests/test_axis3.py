@@ -5,6 +5,7 @@ from src.analyses_axis3 import (
     REFUSE,
     delegation_base,
     delegation_breadth,
+    harmonised_current_use,
     task_gaps,
     task_shares,
     task_status_profile,
@@ -78,3 +79,35 @@ def test_tool_count_drops_outliers():
     bands = tool_count_bands(_frame()).set_index(["Group", "band"])
     assert bands.loc[("France", "2"), "base"] == 25
     assert bands.loc[("France", "2"), "share"] == pytest.approx(100)
+
+
+def _frame_2025(n=40):
+    rows = []
+    for group in ["France", "Rest of the world"]:
+        for i in range(n):
+            rows.append(
+                {
+                    "Group": group,
+                    "AISelect": "Yes, I use AI tools daily",
+                    "AIToolCurrently partially AI": "Documenting code" if i % 2 else None,
+                    "AIToolCurrently mostly AI": "Creating or maintaining documentation;Testing code",
+                    "AIToolPlan to partially use AI": None,
+                    "AIToolPlan to mostly use AI": None,
+                    "AIToolDon't plan to use AI for this task": "Writing code",
+                }
+            )
+        rows.append({"Group": group, "AISelect": "No, and I don't plan to", "AIToolDon't plan to use AI for this task": "Writing code"})
+    return pd.DataFrame(rows)
+
+
+def test_harmonised_2025_counts_users_once_per_harmonised_task():
+    result = harmonised_current_use(_frame_2025(), 2025).set_index(["Group", "task"])
+    assert result.loc[("France", "Documentation"), "base"] == 40
+    assert result.loc[("France", "Documentation"), "share"] == pytest.approx(100)
+    assert result.loc[("France", "Writing code"), "share"] == 0
+
+
+def test_harmonised_2026_merges_source_tasks():
+    result = harmonised_current_use(_frame(), 2026).set_index(["Group", "task"])
+    assert result.loc[("France", "Writing code"), "share"] == pytest.approx(100)
+    assert result.loc[("France", "Testing"), "share"] == pytest.approx(50)
