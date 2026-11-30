@@ -27,6 +27,36 @@ SAMPLE_WARNING = (
     "all developers."
 )
 
+GROUP_COLUMN = "Group"
+GROUP_FRANCE = "France"
+COMPARISON_WORLD = "Rest of the world"
+COMPARISON_EUROPE = "Western Europe"
+COMPARISON_OPTIONS = [COMPARISON_WORLD, COMPARISON_EUROPE]
+
+WESTERN_EUROPE = [
+    "Germany",
+    "United Kingdom of Great Britain and Northern Ireland",
+    "Netherlands",
+    "Italy",
+    "Spain",
+    "Sweden",
+    "Switzerland",
+    "Belgium",
+    "Austria",
+    "Ireland",
+    "Denmark",
+    "Portugal",
+    "Norway",
+    "Finland",
+    "Luxembourg",
+]
+
+AI_NO_USE = "I don’t use AI tools"
+AI_NO_AVOIDANCE = "I do not avoid using AI at work or school"
+AI_TRUST_IF_VERIFIABLE = "I trust it when I can easily verify the output"
+AI_FAVORABLE = ["Very favorable", "Somewhat favorable"]
+AI_NOT_TRAINED = "No"
+
 AGE_GROUP_ORDER = [
     "Under 18 years old",
     "18-24 years old",
@@ -47,11 +77,3 @@ COMPANY_SIZE_ORDER = [
     "5,000 to 9,999 employees",
     "10,000 or more employees",
 ]
-
-WORK_SETTING_LABELS = {
-    "Remote": "Fully remote",
-    "In-person": "In person",
-    "Hybrid (some remote, leans heavy to in-person)": "Hybrid, mostly in person",
-    "Hybrid (some in-person, leans heavy to flexibility)": "Hybrid, mostly flexible",
-    "Your choice (very flexible, you can come in when you want or just as needed)": "Free choice",
-}
