@@ -3,10 +3,11 @@ import streamlit as st
 
 from src import analyses_axis3 as axis3
 from src.constants import GROUP_COLUMN, GROUP_FRANCE, MIN_SAMPLE_SIZE
+from src.population import apply_filters
 from src.ui.charts import group_order
 from src.ui.display import population_caption, sample_warning
 from src.ui.filters import common_filters, comparison_selector
-from src.ui.loading import load_comparison_frame
+from src.ui.loading import load_comparison_frame, load_comparison_frame_2025
 
 st.set_page_config(page_title="Axis 3 — Delegation", layout="wide")
 
@@ -60,7 +61,7 @@ def group_sizes(table):
 
 view = st.radio(
     "View",
-    ["Tasks by status", "Gap France vs comparison", "Zoom on one task", "Breadth and number of tools"],
+    ["Tasks by status", "Gap France vs comparison", "Zoom on one task", "Breadth and number of tools", "2025 vs 2026"],
     horizontal=True,
     key="axis3_view",
 )
@@ -187,6 +188,77 @@ elif view == "Zoom on one task":
                 f"**Reading:** in France, {table.loc[axis3.CURRENT, GROUP_FRANCE]:.0f}% already use AI for this task "
                 f"({table.loc[axis3.CURRENT, other]:.0f}% for {other}) and "
                 f"{table.loc[axis3.REFUSE, GROUP_FRANCE]:.0f}% refuse it ({table.loc[axis3.REFUSE, other]:.0f}%)."
+            )
+
+elif view == "2025 vs 2026":
+    st.subheader("Tasks currently done with AI, 2025 vs 2026 (harmonised tasks)")
+    st.caption(
+        "Only the 9 tasks that exist in both questionnaires, merged as described in docs/HARMONISATION_2025.md. "
+        "Base each year: working developers who use AI and answered the workflow question. "
+        "The task and family filters and the non-user option do not apply here."
+    )
+    df_2025 = apply_filters(
+        load_comparison_frame_2025(comparison),
+        {"Age": st.session_state.get("axis3_age", []), "OrgSize": st.session_state.get("axis3_size", [])},
+    )
+    years = axis3.harmonised_comparison(df, df_2025)
+    shown = years[years["reliable"]]
+    if shown.empty:
+        st.warning(f"Not enough responses (threshold: {MIN_SAMPLE_SIZE} per group and year).")
+    else:
+        shown = shown.assign(year=shown["year"].astype(str))
+        order = list(axis3.HARMONISED_TASKS)
+        fig = px.bar(
+            shown,
+            x="share",
+            y="task",
+            color="year",
+            facet_col=GROUP_COLUMN,
+            orientation="h",
+            barmode="group",
+            category_orders={"task": order[::-1], "year": ["2026", "2025"], GROUP_COLUMN: group_order(df)},
+            color_discrete_map={"2025": "#9ecae1", "2026": "#08519c"},
+            labels={"share": "% of AI users", "task": "", "year": "Year", GROUP_COLUMN: ""},
+            height=480,
+        )
+        fig.update_yaxes(autorange="reversed", automargin=True)
+        fig.for_each_annotation(lambda a: a.update(text=a.text.split("=")[-1]))
+        st.plotly_chart(fig, width="stretch")
+        sizes = shown.drop_duplicates([GROUP_COLUMN, "year"])
+        years_caption = (
+            "Population: working developers (employees and independents) who use AI · Years: 2025 and 2026 · "
+            + " · ".join(f"{r[GROUP_COLUMN]} {r['year']}: n = {int(r['base'])}" for _, r in sizes.iterrows())
+            + (" — " + ", ".join(filter_labels) if filter_labels else "")
+        )
+        st.caption(years_caption)
+        hidden = years.loc[~years["reliable"], [GROUP_COLUMN, "year"]].drop_duplicates()
+        if len(hidden):
+            st.caption("Hidden (fewer than 30 responses): " + ", ".join(f"{g} {y}" for g, y in hidden.itertuples(index=False)) + ".")
+        pivot = shown.pivot_table(index=["task", "year"], columns=GROUP_COLUMN, values="share")
+        if GROUP_FRANCE in pivot.columns and pivot.shape[1] > 1:
+            other = [g for g in pivot.columns if g != GROUP_FRANCE][0]
+            gaps = (pivot[GROUP_FRANCE] - pivot[other]).rename("gap").reset_index()
+            st.subheader(f"Gap France minus {other}, in points, each year")
+            fig = px.bar(
+                gaps,
+                x="gap",
+                y="task",
+                color="year",
+                orientation="h",
+                barmode="group",
+                category_orders={"task": order[::-1], "year": ["2026", "2025"]},
+                color_discrete_map={"2025": "#9ecae1", "2026": "#08519c"},
+                labels={"gap": "Points (France minus comparison)", "task": "", "year": "Year"},
+                height=480,
+            )
+            fig.add_vline(x=0, line_color="grey")
+            fig.update_yaxes(autorange="reversed", automargin=True)
+            st.plotly_chart(fig, width="stretch")
+            st.caption(years_caption)
+            st.markdown(
+                "**Reading:** the wording and task lists changed between the two surveys, so compare the "
+                "**gap** between France and the comparison group each year rather than the levels. "
+                "A gap that keeps its sign in both years is a stable difference, not a one-year artefact."
             )
 
 else:
