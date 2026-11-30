@@ -41,7 +41,8 @@ Optional 2025 branch (axis 3 only): `results.csv` 2025 → `src/data_2025.py` (d
 | Population display | `src/ui/display.py` | `population_caption`, `sample_warning`, `small_sample_alert` |
 | Filters and session | `src/ui/filters.py` | `comparison_selector`, `common_filters` |
 | Comparison charts | `src/ui/charts.py` | `show_comparison`, `group_order` |
-| Main dashboard | `app.py` | message, headline indicators France vs comparison group |
+| Dashboard analyses | `src/analyses_dashboard.py` | `indicator_table`, `lever_table`, `top_reasons`, `other_group` |
+| Main dashboard | `app.py` | message, five indicators with n, declared reasons, rollout levers, recommendations |
 | Axes 1 to 5 | `pages/1_…` to `pages/5_…` | one page per member |
 
 ## Cache and session

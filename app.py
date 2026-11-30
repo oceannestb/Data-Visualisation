@@ -1,8 +1,8 @@
 import plotly.express as px
 import streamlit as st
 
-from src import analyses
-from src.constants import GROUP_COLUMN, MIN_SAMPLE_SIZE
+from src import analyses_dashboard as board
+from src.constants import GROUP_COLUMN, GROUP_FRANCE, MIN_SAMPLE_SIZE
 from src.ui.charts import group_order
 from src.ui.display import population_caption, sample_warning
 from src.ui.filters import comparison_selector
@@ -12,20 +12,42 @@ st.set_page_config(page_title="AI adoption: France vs the world", layout="wide")
 
 comparison = comparison_selector("home")
 df = load_comparison_frame(comparison)
+other = board.other_group(df)
 
 st.title("French developers and AI coding assistants")
 st.markdown(
     "**Message for the head of engineering:** French developers are more reluctant "
-    "about AI than their peers abroad. Before rolling out coding assistants, "
-    "address the reasons they declare, starting with training and approved tools."
+    "about AI than their peers abroad, but they trust its output just as much. "
+    "The gap shows in the reasons they declare (skills and job fears, ethics, environment) "
+    "and in less AI training: address both before rolling out coding assistants."
 )
 sample_warning()
 population_caption(df)
 
-indicators = analyses.headline_indicators(df)
-shown = indicators[indicators["reliable"]]
+indicators = board.indicator_table(df)
+reliable = indicators[indicators["reliable"]].set_index("indicator")
+
+st.subheader("France vs " + other.lower())
+columns = st.columns(len(reliable))
+for column, (name, row) in zip(columns, reliable.iterrows()):
+    column.metric(
+        name,
+        f"{row['france']:.0f}%",
+        f"{row['gap']:+.0f} pts vs {other.lower()}",
+        delta_color="off",
+    )
+    column.caption(f"France n = {int(row['n_france'])} · {other} n = {int(row['n_other'])}")
+
+long = indicators.melt(
+    id_vars=["indicator", "reliable"],
+    value_vars=["france", "other"],
+    var_name="side",
+    value_name="share",
+)
+long = long[long["reliable"]]
+long[GROUP_COLUMN] = long["side"].map({"france": GROUP_FRANCE, "other": other})
 fig = px.bar(
-    shown,
+    long,
     x="share",
     y="indicator",
     color=GROUP_COLUMN,
@@ -36,15 +58,52 @@ fig = px.bar(
 )
 fig.update_yaxes(autorange="reversed", automargin=True)
 st.plotly_chart(fig, width="stretch")
-answers = indicators.groupby("indicator")["answers"].min()
-st.caption(
-    "Population: working developers (employees and independents), 2026. "
-    f"Smallest group base per indicator: {int(answers.min())}–{int(answers.max())} responses "
-    f"(groups under {MIN_SAMPLE_SIZE} hidden)."
-)
 population_caption(df)
 
+left, right = st.columns(2)
+
+with left:
+    st.subheader("Why French developers hold back")
+    reasons, all_reasons = board.top_reasons(df)
+    if reasons.empty:
+        st.warning(f"Not enough responses (threshold: {MIN_SAMPLE_SIZE}).")
+    else:
+        fig = px.bar(
+            all_reasons[all_reasons["AIAvoid"].isin(reasons["AIAvoid"])],
+            x="share",
+            y="AIAvoid",
+            color=GROUP_COLUMN,
+            orientation="h",
+            barmode="group",
+            category_orders={GROUP_COLUMN: group_order(df)},
+            labels={"share": "% of those who avoid AI", "AIAvoid": "", GROUP_COLUMN: ""},
+        )
+        fig.update_yaxes(autorange="reversed", automargin=True)
+        st.plotly_chart(fig, width="stretch")
+        st.caption(
+            "Declared reasons, not causes. Base: respondents who avoid AI for at least one reason. "
+            + " · ".join(f"{g}: n = {int(n)}" for g, n in all_reasons.drop_duplicates(GROUP_COLUMN).set_index(GROUP_COLUMN)["group_size"].items())
+        )
+
+with right:
+    st.subheader("Levers for the rollout")
+    levers = board.lever_table(df)
+    for _, row in levers.iterrows():
+        if row["gap"] is None:
+            st.metric(row["lever"], "n/a")
+            continue
+        st.metric(
+            row["lever"],
+            f"{row['france']:.0f}% in France",
+            f"{row['gap']:+.0f} pts vs {other.lower()} ({row['other']:.0f}%)",
+            delta_color="off",
+        )
+        st.caption(f"France n = {int(row['n_france'])} · {other} n = {int(row['n_other'])}")
+
+st.subheader("Recommendations")
 st.markdown(
-    "Explore the five axes in the sidebar: organization, training, delegation, "
-    "barriers, attitude and trust."
+    "1. **Train first**: a training plan on AI tooling before the rollout, since fewer French developers report any AI training last year.\n"
+    "2. **Make the tooling official**: choose one or two approved assistants. French companies are about as likely as others to have approved tools, so this is not the blocker, but it is a cheap step.\n"
+    "3. **Answer the declared concerns**: skills and job fears, ethics and privacy come first in the declared reasons; address them openly."
 )
+st.caption("Open the five axes in the sidebar to check each point in detail.")
