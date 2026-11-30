@@ -16,7 +16,7 @@ python scripts/download_data.py
 python -m streamlit run app.py
 ```
 
-The data is downloaded into `data/` and never committed.
+The data is downloaded into `data/` and never committed. The 2025 file (optional, axis 3 "2025 vs 2026" view) is downloaded the first time that view is opened.
 
 ## Pages
 
