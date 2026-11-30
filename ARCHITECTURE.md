@@ -25,6 +25,8 @@ Result tables → Plotly charts in app.py and pages/
 Caption "Population · Year · n respondents" under each figure
 ```
 
+Optional 2025 branch (axis 3 only): `results.csv` 2025 → `src/data_2025.py` (downloaded on first use) → `load_comparison_frame_2025` (cached) → `analyses_axis3.harmonised_comparison` → "2025 vs 2026" view. Rules: `docs/HARMONISATION_2025.md`.
+
 ## Features and files
 
 | Feature | File | Functions |
@@ -33,7 +35,9 @@ Caption "Population · Year · n respondents" under each figure
 | Population definition | `src/population.py` | `all_working`, `working_population`, `comparison_frame`, `describe_population`, `question_count`, `apply_filters` |
 | Reusable calculations | `src/analyses.py` | `distribution`, `valid_compensation`, `median_compensation`, `median_by_group`, `ai_usage`, `headline_indicators`, `share_by_group`, `multi_choice_shares` |
 | Constants and business rules | `src/constants.py` | thresholds, labels, orderings, compensation bounds |
-| Cache | `src/ui/loading.py` | `load_results`, `load_working_population`, `load_comparison_frame` |
+| 2025 data (optional, axis 3) | `src/data_2025.py` | `download_2025_if_missing`, `read_results_2025` |
+| Axis 3 delegation analyses | `src/analyses_axis3.py` | `task_shares`, `task_gaps`, `task_status_profile`, `delegation_breadth`, `breadth_medians`, `tool_count_bands`, `harmonised_current_use`, `harmonised_comparison` |
+| Cache | `src/ui/loading.py` | `load_results`, `load_working_population`, `load_comparison_frame`, `load_results_2025`, `load_comparison_frame_2025` |
 | Population display | `src/ui/display.py` | `population_caption`, `sample_warning`, `small_sample_alert` |
 | Filters and session | `src/ui/filters.py` | `comparison_selector`, `common_filters` |
 | Comparison charts | `src/ui/charts.py` | `show_comparison`, `group_order` |
@@ -42,7 +46,7 @@ Caption "Population · Year · n respondents" under each figure
 
 ## Cache and session
 
-- **Cached (`@st.cache_data`)**: reading the full CSV, the comparison frame (France vs rest of the world or Western Europe, working developers).
+- **Cached (`@st.cache_data`)**: reading the full CSV, the comparison frame (France vs rest of the world or Western Europe, working developers), and the same for 2025 when the axis 3 "2025 vs 2026" view is opened.
 - **Kept in session (`st.session_state`)**: sidebar filter values, one key per page (`home_age`, `axis1_size`, …) so that each axis keeps its own choices.
 - **Never cached**: filtered results and aggregates, recomputed on every interaction (the volume is a few hundred rows).
 
