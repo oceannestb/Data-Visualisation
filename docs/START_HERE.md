@@ -5,7 +5,7 @@
 - **Data:** Stack Overflow Developer Survey 2026 (volunteers, not representative).
 - **Question:** Why are developers in France more reluctant about AI than their international peers, and what should be done to roll out coding assistants?
 - **Client:** head of engineering of a Paris scale-up (~200 developers).
-- **Message of the dashboard:** French developers are more reluctant; address the declared reasons, starting with training and approved tools.
+- **Message of the dashboard:** French developers are more reluctant but trust the output as much when it is easy to verify; train first, make the tooling official, then answer the concerns that stand out in France (a plan to test, not a proven effect).
 - **Method:** every chart compares **France** with the **rest of the world** (or the rest of Western Europe, chosen in the sidebar).
 
 ## Who does what
