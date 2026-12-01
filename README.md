@@ -22,7 +22,8 @@ The data is downloaded into `data/` and never committed. The 2025 file (optional
 
 | Page | Axis |
 |---|---|
-| `app.py` | Dashboard, one message |
+| `app.py` | Navigation (entry point) |
+| `dashboard.py` | Dashboard, one message |
 | `1_Organization` | Organization of AI tools |
 | `2_Training` | Training |
 | `3_Delegation` | Delegation of tasks |
