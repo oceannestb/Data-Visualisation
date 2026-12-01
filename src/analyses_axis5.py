@@ -1,6 +1,7 @@
 import pandas as pd
 
-from src.constants import AI_FAVORABLE, GROUP_COLUMN, MIN_SAMPLE_SIZE
+from src import analyses
+from src.constants import AI_FAVORABLE, GROUP_COLUMN, GROUP_FRANCE, MIN_SAMPLE_SIZE
 
 SENTIMENT_ORDER = [
     "Very favorable",
@@ -81,4 +82,59 @@ def trust_by_attitude(df):
         .reset_index()
     )
     result["reliable"] = result["answers"] >= MIN_SAMPLE_SIZE
+    return result
+
+
+NO_TRUST = TRUST_ORDER[4]
+
+
+def _rate_by_group(df, column, test):
+    base = df[[GROUP_COLUMN, column]].dropna()
+    base = base.assign(flag=base[column].map(test))
+    result = (
+        base.groupby(GROUP_COLUMN)["flag"]
+        .agg(share=lambda s: s.mean() * 100, answers="count")
+        .reset_index()
+    )
+    result["reliable"] = result["answers"] >= MIN_SAMPLE_SIZE
+    return result
+
+
+def favorable_by_group(df):
+    return _rate_by_group(df, "AISentiment", lambda v: v in AI_FAVORABLE)
+
+
+def unfavorable_by_group(df):
+    return _rate_by_group(df, "AISentiment", lambda v: "unfavorable" in v)
+
+
+def trusting_by_group(df):
+    return _rate_by_group(df, "AITrust", lambda v: v in TRUST_ORDER[:2])
+
+
+def no_trust_by_group(df):
+    return _rate_by_group(df, "AITrust", lambda v: v == NO_TRUST)
+
+
+def group_value(result, group, column="share"):
+    row = result[(result[GROUP_COLUMN] == group) & result["reliable"]]
+    return float(row[column].iloc[0]) if len(row) else None
+
+
+def category_gap(df, column, order, labels=None):
+    shares = analyses.share_by_group(df, column, value_order=order)
+    shares = shares[shares["reliable"]]
+    table = shares.pivot_table(index=column, columns=GROUP_COLUMN, values="share", observed=True)
+    if GROUP_FRANCE not in table.columns or table.shape[1] < 2:
+        return pd.DataFrame(columns=["category", "france", "comparison", "gap"])
+    other = [c for c in table.columns if c != GROUP_FRANCE][0]
+    table = table[[GROUP_FRANCE, other]].dropna()
+    result = pd.DataFrame(
+        {
+            "category": [labels.get(i, i) if labels else i for i in table.index],
+            "france": table[GROUP_FRANCE].to_numpy(),
+            "comparison": table[other].to_numpy(),
+        }
+    )
+    result["gap"] = result["france"] - result["comparison"]
     return result

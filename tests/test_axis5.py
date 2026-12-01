@@ -34,3 +34,32 @@ def test_small_cells_flagged():
 def test_trust_by_attitude_groups():
     result = trust_by_attitude(_frame())
     assert set(result["attitude"]) == {"Favorable", "Unfavorable"}
+
+
+def test_group_rates_and_gap():
+    from src.analyses_axis5 import (
+        SENTIMENT_ORDER,
+        category_gap,
+        favorable_by_group,
+        group_value,
+        no_trust_by_group,
+        trusting_by_group,
+        unfavorable_by_group,
+    )
+
+    frame = _frame()
+    favorable = favorable_by_group(frame)
+    assert group_value(favorable, "France") == 25.0
+    assert group_value(unfavorable_by_group(frame), "France") == 75.0
+    assert group_value(trusting_by_group(frame), "Rest of the world") == 50.0
+    assert group_value(no_trust_by_group(frame), "Rest of the world") == 50.0
+    gap = category_gap(frame, "AISentiment", SENTIMENT_ORDER)
+    assert set(gap["category"]) == {"Very favorable", "Very unfavorable"}
+    assert (gap["gap"].abs() < 1e-9).all()
+
+
+def test_category_gap_empty_without_both_groups():
+    from src.analyses_axis5 import SENTIMENT_ORDER, category_gap
+
+    frame = _frame()
+    assert category_gap(frame[frame["Group"] == "France"], "AISentiment", SENTIMENT_ORDER).empty
