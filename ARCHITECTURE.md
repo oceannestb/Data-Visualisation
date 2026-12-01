@@ -47,7 +47,7 @@ Optional 2025 branch (axis 3 only): `results.csv` 2025 → `src/data_2025.py` (d
 
 ## Cache and session
 
-- **Cached (`@st.cache_data`)**: reading the full CSV, the comparison frame (France vs rest of the world or Western Europe, working developers), and the same for 2025 when the axis 3 "2025 vs 2026" view is opened.
+- **Cached (`@st.cache_data`)**: reading the full CSV, the comparison frame (France vs rest of the world or the rest of Western Europe, working developers), and the same for 2025 when the axis 3 "2025 vs 2026" view is opened.
 - **Kept in session (`st.session_state`)**: sidebar filter values, one key per page (`home_age`, `axis1_size`, …) so that each axis keeps its own choices.
 - **Never cached**: filtered results and aggregates, recomputed on every interaction (the volume is a few hundred rows).
 

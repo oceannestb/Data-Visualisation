@@ -13,7 +13,10 @@ def _options(df, column, order=None):
 
 def comparison_selector(prefix):
     return st.sidebar.selectbox(
-        "Compare France with", COMPARISON_OPTIONS, key=f"{prefix}_comparison"
+        "Compare France with",
+        COMPARISON_OPTIONS,
+        key=f"{prefix}_comparison",
+        help="Rest of the world: all other countries. Rest of Western Europe: 15 countries, France excluded.",
     )
 
 

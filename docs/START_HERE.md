@@ -6,7 +6,7 @@
 - **Question:** Why are developers in France more reluctant about AI than their international peers, and what should be done to roll out coding assistants?
 - **Client:** head of engineering of a Paris scale-up (~200 developers).
 - **Message of the dashboard:** French developers are more reluctant; address the declared reasons, starting with training and approved tools.
-- **Method:** every chart compares **France** with the **rest of the world** (or Western Europe, chosen in the sidebar).
+- **Method:** every chart compares **France** with the **rest of the world** (or the rest of Western Europe, chosen in the sidebar).
 
 ## Who does what
 | Axis | Owner | Branch | Page | Main question |
