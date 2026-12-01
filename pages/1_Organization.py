@@ -67,6 +67,32 @@ def grouped_bars(result, x, y_label, order):
         st.caption(f"Hidden cells (fewer than {MIN_SAMPLE_SIZE} responses): {len(hidden)}.")
 
 
+def pct(value):
+    return f"{value:.0f}%"
+
+
+def versus(values):
+    return f"{pct(values['france'])} in France vs {pct(values['other'])}"
+
+
+def direction(values):
+    if values["gap"] >= 1:
+        return "more often"
+    if values["gap"] <= -1:
+        return "less often"
+    return "as often"
+
+
+def client_takeaway(text):
+    st.markdown(f"**What it tells the client:** {text}")
+
+
+def not_enough():
+    client_takeaway(
+        f"Not enough responses in both groups to conclude with these filters (threshold: {MIN_SAMPLE_SIZE})."
+    )
+
+
 if view == "Approach (detail)":
     show_comparison(
         axis1.with_approach(df),
@@ -75,10 +101,18 @@ if view == "Approach (detail)":
         value_order=axis1.APPROACH_ORDER,
         filter_labels=filter_labels,
     )
-    st.markdown(
-        "**Reading:** French companies more often standardize on a single tool or are still testing, "
-        "and less often offer a few approved tools."
-    )
+    shares = axis1.mode_shares(df, "Approach")
+    one = axis1.compare(shares, "Approach", "One approved tool", comparison)
+    testing = axis1.compare(shares, "Approach", "Still testing tools", comparison)
+    few = axis1.compare(shares, "Approach", "A few approved tools", comparison)
+    if one and testing and few:
+        client_takeaway(
+            f"French companies {direction(one)} standardize on a single approved tool ({versus(one)}), "
+            f"{direction(testing)} are still testing tools ({versus(testing)}), "
+            f"and {direction(few)} offer a few approved tools ({versus(few)})."
+        )
+    else:
+        not_enough()
 elif view == "Approach (grouped)":
     show_comparison(
         axis1.with_approach(df),
@@ -87,22 +121,56 @@ elif view == "Approach (grouped)":
         value_order=axis1.MODE_ORDER,
         filter_labels=filter_labels,
     )
-    st.markdown(
-        "**Reading:** about half of French developers already work with approved tools; "
-        "the rest are split between free choice, testing and no real use."
-    )
+    shares = axis1.mode_shares(df, "Mode")
+    approved = axis1.compare(shares, "Mode", "Approved tools", comparison)
+    others = {mode: axis1.compare(shares, "Mode", mode, comparison) for mode in axis1.MODE_ORDER[1:]}
+    if approved:
+        rest = ", ".join(f"{mode.lower()} {pct(v['france'])}" for mode, v in others.items() if v)
+        client_takeaway(
+            f"{pct(approved['france'])} of French developers already work with approved tools, "
+            f"against {pct(approved['other'])} in {comparison[0].lower() + comparison[1:]} (n={approved['n_france']} in France). "
+            f"The rest of France is split between {rest}."
+        )
+    else:
+        not_enough()
 elif view == "Approved tools by company size":
     st.subheader("Share of developers whose company uses approved AI tools, by company size")
-    grouped_bars(axis1.approved_share_by_size(df), "size", "% with approved tools", axis1.SIZE_ORDER)
-    st.markdown(
-        "**Reading:** the gap with other countries is in medium and large companies, "
-        "the size of the client's scale-up; small companies are at the same level."
-    )
+    result = axis1.approved_share_by_size(df)
+    grouped_bars(result, "size", "% with approved tools", axis1.SIZE_ORDER)
+    biggest, gaps = axis1.largest_gap(result, "size", axis1.SIZE_ORDER, comparison)
+    if biggest:
+        values = gaps[biggest]
+        others = "; ".join(
+            f"{size.split(' (')[0].lower()}: {versus(v)}" for size, v in gaps.items() if size != biggest
+        )
+        text = (
+            f"the gap is mostly in {biggest.split(' (')[0].lower()} companies "
+            f"({versus(values)}, n={values['n_france']} in France). Elsewhere: {others}."
+        )
+        medium = gaps.get(axis1.CLIENT_SIZE)
+        if medium:
+            text += (
+                f" The client's scale-up (about 200 developers) is a medium company, where the gap is "
+                f"{medium['gap']:+.0f} pts."
+            )
+        client_takeaway(text[0].upper() + text[1:])
+    else:
+        not_enough()
 else:
     st.subheader("Share with a favorable attitude toward AI, by how the organization approaches AI")
-    grouped_bars(axis1.favorable_share_by_mode(df), "Mode", "% favorable", axis1.MODE_ORDER)
-    st.markdown(
-        "**Reading:** this is an association, not a cause. In France, developers free to choose their tools "
-        "are more often favorable than those with approved tools: approving tools is not enough, "
-        "leaving some choice may help adoption."
-    )
+    result = axis1.favorable_share_by_mode(df)
+    grouped_bars(result, "Mode", "% favorable", axis1.MODE_ORDER)
+    free = axis1.compare(result, "Mode", "Free choice by team", comparison)
+    approved = axis1.compare(result, "Mode", "Approved tools", comparison)
+    if free and approved:
+        text = (
+            f"we observe that in France, {pct(free['france'])} of developers whose teams choose their own tools "
+            f"are favorable to AI (n={free['n_france']}), against {pct(approved['france'])} of those with "
+            f"approved tools (n={approved['n_france']})."
+        )
+        if free["n_france"] < axis1.SMALL_SAMPLE:
+            text += f" But the sample is small ({free['n_france']} responses): this is a lead to check, not a conclusion."
+        text += " It is an association, not a cause: favorable developers may also push their team toward free choice."
+        client_takeaway(text[0].upper() + text[1:])
+    else:
+        not_enough()

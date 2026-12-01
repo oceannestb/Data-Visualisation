@@ -1,5 +1,5 @@
 from src.analyses_axis5 import ORG_BRACKETS
-from src.constants import AI_FAVORABLE, GROUP_COLUMN, MIN_SAMPLE_SIZE
+from src.constants import AI_FAVORABLE, GROUP_COLUMN, GROUP_FRANCE, MIN_SAMPLE_SIZE
 
 APPROACH_LABELS = {
     "We use a few approved tools or models": "A few approved tools",
@@ -33,6 +33,10 @@ MODE_ORDER = [
 
 SIZE_ORDER = ["Small (under 100)", "Medium (100 to 999)", "Large (1,000 and over)"]
 
+CLIENT_SIZE = "Medium (100 to 999)"
+
+SMALL_SAMPLE = 100
+
 
 def with_approach(df):
     base = df.dropna(subset=["AITry"])
@@ -63,6 +67,39 @@ def favorable_share_by_mode(df):
     base = with_approach(df).dropna(subset=["AISentiment"])
     base = base.assign(favorable=base["AISentiment"].isin(AI_FAVORABLE))
     return _share(base, "Mode", "favorable")
+
+
+def mode_shares(df, column):
+    base = with_approach(df).assign(one=1)
+    sizes = base.groupby(GROUP_COLUMN)["one"].count().rename("group_size")
+    result = base.groupby([GROUP_COLUMN, column]).size().rename("count").reset_index()
+    result = result.join(sizes, on=GROUP_COLUMN)
+    result["share"] = result["count"] / result["group_size"] * 100
+    result["answers"] = result["group_size"]
+    result["reliable"] = result["group_size"] >= MIN_SAMPLE_SIZE
+    return result
+
+
+def compare(result, key_column, key, comparison):
+    rows = result[(result[key_column] == key) & result["reliable"]].set_index(GROUP_COLUMN)
+    if GROUP_FRANCE not in rows.index or comparison not in rows.index:
+        return None
+    france, other = rows.loc[GROUP_FRANCE], rows.loc[comparison]
+    return {
+        "france": float(france["share"]),
+        "other": float(other["share"]),
+        "gap": float(france["share"] - other["share"]),
+        "n_france": int(france["answers"]),
+        "n_other": int(other["answers"]),
+    }
+
+
+def largest_gap(result, key_column, keys, comparison):
+    gaps = {key: compare(result, key_column, key, comparison) for key in keys}
+    gaps = {key: value for key, value in gaps.items() if value is not None}
+    if not gaps:
+        return None, gaps
+    return max(gaps, key=lambda key: abs(gaps[key]["gap"])), gaps
 
 
 def approved_share(df):
