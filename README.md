@@ -4,7 +4,7 @@ Streamlit app on the Stack Overflow Developer Survey 2026 (course "Data vizu").
 
 **Problem:** Why are developers in France more reluctant about AI than their international peers, and what should be done to roll out coding assistants?
 **Sponsor:** head of engineering of a Paris scale-up deciding how to roll out AI coding assistants.
-**Population:** working developers (employed or independent), France vs rest of the world or Western Europe. Survey respondents are volunteers: results are not representative.
+**Population:** working developers (employed or independent), France vs rest of the world or the rest of Western Europe. Survey respondents are volunteers: results are not representative.
 
 ## Run
 
