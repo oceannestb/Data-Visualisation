@@ -9,6 +9,14 @@ from src.constants import (
     MIN_SAMPLE_SIZE,
 )
 
+SHORT_REASONS = {
+    "Concern over losing job skills or training an AI to replace you": "Fear of losing skills or job",
+    "Moral or ethical concerns": "Moral or ethical concerns",
+    "Environmental concerns": "Environmental concerns",
+    "Issues with privacy or security": "Privacy or security",
+    "Difficulty or lack of training": "Lack of training",
+}
+
 APPROVED_TOOLS = ["We use a few approved tools or models", "We mostly use one approved tool or model"]
 REASON_EXCLUDED = [AI_NO_AVOIDANCE, "Other, please specify:"]
 

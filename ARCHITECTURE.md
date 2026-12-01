@@ -2,7 +2,7 @@
 
 ## Principle
 
-The analysis is separate from the interface. The `src/` folder (excluding `src/ui/`) contains no Streamlit calls: it can be tested on its own. Only `app.py`, `pages/` and `src/ui/` use Streamlit.
+The analysis is separate from the interface. The `src/` folder (excluding `src/ui/`) contains no Streamlit calls: it can be tested on its own. Only `app.py`, `dashboard.py`, `pages/` and `src/ui/` use Streamlit.
 
 ## Data flow
 
@@ -19,7 +19,7 @@ Reference population: France, employees and independents (661)   ← @st.cache_d
 Filtered sub-population
         │  src/analyses.py: distribution(), median_by_group(), ...
         ▼
-Result tables → Plotly charts in app.py and pages/
+Result tables → Plotly charts in dashboard.py and pages/
         │  src/ui/display.py: population_caption()
         ▼
 Caption "Population · Year · n respondents" under each figure
@@ -42,7 +42,8 @@ Optional 2025 branch (axis 3 only): `results.csv` 2025 → `src/data_2025.py` (d
 | Filters and session | `src/ui/filters.py` | `comparison_selector`, `common_filters` |
 | Comparison charts | `src/ui/charts.py` | `show_comparison`, `group_order` |
 | Dashboard analyses | `src/analyses_dashboard.py` | `indicator_table`, `lever_table`, `top_reasons`, `other_group` |
-| Main dashboard | `app.py` | message, five indicators with n, declared reasons, rollout levers, recommendations |
+| Navigation | `app.py` | `st.navigation` with the dashboard and the five axes |
+| Main dashboard | `dashboard.py` | message, five indicators with n, declared reasons, rollout levers, recommendations |
 | Axes 1 to 5 | `pages/1_…` to `pages/5_…` | one page per member |
 
 ## Cache and session
