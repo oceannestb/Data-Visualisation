@@ -60,7 +60,7 @@ def gap_sentence(chart, sizes):
     )
 
 
-st.title("French developers learn AI mostly from colleagues, less from the tools themselves")
+st.title("AXIS 2 - French developers learn AI mostly from colleagues, less from the tools themselves")
 sample_warning()
 population_caption(df, filters=filter_labels)
 
