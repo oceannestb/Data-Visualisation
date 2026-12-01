@@ -14,10 +14,15 @@ other = board.other_group(df)
 
 st.title("French developers and AI coding assistants")
 st.markdown(
+    "**Question:** Why are developers in France more reluctant about AI than their international peers, "
+    "and what should be done to roll out coding assistants?  \n"
+    "**Client:** head of engineering of a Paris scale-up of about 200 developers."
+)
+st.markdown(
     "**Message for the head of engineering:** French developers are more reluctant "
-    "about AI than their peers abroad, but they trust its output just as much. "
-    "The gap shows in the reasons they declare (skills and job fears, ethics, environment) "
-    "and in less AI training: address both before rolling out coding assistants."
+    "about AI than their peers abroad, yet they trust its output as much when it is easy to verify. "
+    "The gap comes with less AI training and a different mix of declared reasons: "
+    "train first, make the tooling official, then answer the concerns that stand out in France."
 )
 sample_warning()
 population_caption(df)
@@ -108,10 +113,11 @@ with right:
         )
         st.caption(f"France n = {int(row['n_france'])} · {other} n = {int(row['n_other'])}")
 
-st.subheader("Recommendations")
-st.markdown(
-    "1. **Train first**: a training plan on AI tooling before the rollout, since fewer French developers report any AI training last year.\n"
-    "2. **Make the tooling official**: choose one or two approved assistants. French companies are about as likely as others to have approved tools, so this is not the blocker, but it is a cheap step.\n"
-    "3. **Answer the declared concerns**: skills and job fears, ethics and privacy come first in the declared reasons; address them openly."
+st.subheader("Recommended plan in three steps")
+steps = board.recommendation_steps(levers, board.reason_gap_table(all_reasons, other), other)
+st.markdown("\n\n".join(steps))
+st.caption(
+    "These steps are hypotheses to test with a pilot team: the survey observes attitudes, "
+    "it does not measure the effect of any action. Figures come from the charts above."
 )
 st.caption("Open the five axes in the sidebar to check each point in detail.")

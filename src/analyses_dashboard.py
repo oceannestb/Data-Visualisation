@@ -68,6 +68,53 @@ def lever_table(df):
     return pd.DataFrame(rows)
 
 
+def reason_gap_table(result, other):
+    columns = ["reason", "france", "other", "gap"]
+    table = result.pivot_table(index="AIAvoid", columns=GROUP_COLUMN, values="share")
+    if GROUP_FRANCE not in table.columns or other not in table.columns:
+        return pd.DataFrame(columns=columns)
+    table = table[[GROUP_FRANCE, other]].dropna()
+    table.columns = ["france", "other"]
+    table["gap"] = table["france"] - table["other"]
+    table = table.reset_index().rename(columns={"AIAvoid": "reason"})
+    table["reason"] = table["reason"].map(SHORT_REASONS).fillna(table["reason"])
+    return table.sort_values("gap", ascending=False).reset_index(drop=True)[columns]
+
+
+def _versus(row, other):
+    return f"{row['france']:.0f}% in France vs {row['other']:.0f}% ({other}, {row['gap']:+.0f} pts)"
+
+
+def recommendation_steps(levers, gaps, other):
+    levers = levers.set_index("lever")
+    steps = []
+
+    training = levers.loc["Not trained on AI last year"]
+    text = "**1. Train first.** Run a training plan on AI tooling before the rollout."
+    if training["gap"] is not None:
+        text += f" Developers with no AI training last year: {_versus(training, other)}."
+    text += " Indicator to track: share of the pilot team trained."
+    steps.append(text)
+
+    tools = levers.loc["Company uses approved tools"]
+    text = "**2. Make the tooling official.** Choose one or two approved assistants."
+    if tools["gap"] is not None:
+        text += f" Companies with approved tools: {_versus(tools, other)}, so this is a small gap and not the main blocker, but it is a cheap step."
+    text += " Indicator to track: weekly active users in the pilot team."
+    steps.append(text)
+
+    text = "**3. Answer the declared concerns.**"
+    if len(gaps) >= 2 and gaps.iloc[0]["gap"] > 0 and gaps.iloc[-1]["gap"] < 0:
+        top, low = gaps.iloc[0], gaps.iloc[-1]
+        text += (
+            f" The reason that stands out most in France is {top['reason'].lower()} ({top['france']:.0f}% vs {top['other']:.0f}% in {other}),"
+            f" while {low['reason'].lower()} is cited less ({low['france']:.0f}% vs {low['other']:.0f}%)."
+        )
+    text += " Address the concerns openly. Indicator to track: share of the pilot team with a favorable attitude."
+    steps.append(text)
+    return steps
+
+
 def top_reasons(df, top_n=3):
     base = df[df["AIAvoid"].notna() & (df["AIAvoid"] != AI_NO_AVOIDANCE)]
     result = analyses.share_by_group(base, "AIAvoid", exclude_values=["Other, please specify:"])
